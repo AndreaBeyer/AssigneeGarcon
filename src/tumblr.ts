@@ -1,5 +1,8 @@
-export const SITE = 'https://assigneegarcon.tumblr.com';
+export type Language = 'fr'|'en';
+export const SITES = {fr:'https://assigneegarcon.tumblr.com',en:'https://assignedmale.tumblr.com'} as const;
+export const SITE = SITES.fr;
 export const VERIFIED_LAST_PAGE = 1026; // Observed 22 December 2026; rechecked on first request.
+export const VERIFIED_EN_LAST_PAGE = 1506;
 const MAX_PAGE = 8192;
 export type Comic = {id:string; page:number; lastPage:number; images:{uri:string}[]; link:string};
 export type ArchivePage = {exists:boolean; hasOlder:boolean; comic:Omit<Comic,'lastPage'>|null};
@@ -18,7 +21,7 @@ function imageUrl(raw:string):string|null {
   }catch{return null;}
 }
 
-export function parsePage(html:string,page:number):ArchivePage {
+export function parsePage(html:string,page:number,language:Language='fr'):ArchivePage {
   const hasOlder = [...html.matchAll(/<a\b[^>]*>/gi)].some(([tag]) =>
     attribute(tag,'class').split(/\s+/).includes('previous-button') &&
     attribute(tag,'href')==='/page/'+(page+1));
@@ -36,14 +39,14 @@ export function parsePage(html:string,page:number):ArchivePage {
       const uri=imageUrl(attribute(tag,'src'));
       if(uri&&!images.some(i=>i.uri===uri))images.push({uri});
     }
-    return {exists:true,hasOlder,comic:images.length?{id,page,images,link:SITE+'/post/'+id}:null};
+    return {exists:true,hasOlder,comic:images.length?{id,page,images,link:SITES[language]+'/post/'+id}:null};
   }
   return {exists:false,hasOlder:false,comic:null};
 }
 
 type GetPage = (page:number,signal?:AbortSignal)=>Promise<ArchivePage>;
 
-export async function fetchPage(page:number,signal?:AbortSignal):Promise<ArchivePage>{
+export async function fetchPage(page:number,signal?:AbortSignal,language:Language='fr'):Promise<ArchivePage>{
   if(!Number.isSafeInteger(page)||page<1||page>MAX_PAGE)throw new Error('Invalid page');
   const controller=new AbortController();
   const cancel=()=>controller.abort();
@@ -51,11 +54,12 @@ export async function fetchPage(page:number,signal?:AbortSignal):Promise<Archive
   signal?.addEventListener('abort',cancel,{once:true});
   const timer=setTimeout(cancel,12000);
   try{
-    const response=await fetch(page===1?SITE+'/':SITE+'/page/'+page,{signal:controller.signal});
+    const site=SITES[language];
+    const response=await fetch(page===1?site+'/':site+'/page/'+page,{signal:controller.signal});
     if(response.status===404)return {exists:false,hasOlder:false,comic:null};
     if(!response.ok)throw new Error('HTTP '+response.status);
-    if(new URL(response.url||SITE).hostname!=='assigneegarcon.tumblr.com')throw new Error('Unexpected redirect');
-    return parsePage(await response.text(),page);
+    if(new URL(response.url||site).hostname!==new URL(site).hostname)throw new Error('Unexpected redirect');
+    return parsePage(await response.text(),page,language);
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
 }
 
@@ -104,4 +108,7 @@ export function createReader(get:GetPage=fetchPage,random:()=>number=Math.random
   };
 }
 
-export const randomComic=createReader();
+export const readers = {
+  fr:createReader((page,signal)=>fetchPage(page,signal,'fr'),Math.random,VERIFIED_LAST_PAGE),
+  en:createReader((page,signal)=>fetchPage(page,signal,'en'),Math.random,VERIFIED_EN_LAST_PAGE),
+};

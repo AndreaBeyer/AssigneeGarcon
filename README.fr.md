@@ -11,10 +11,12 @@ Lecteur gratuit et non officiel en React Native / Expo pour [Assignée garçon](
 **[Télécharger l'APK Android (ARM64)](https://github.com/AndreaBeyer/AssigneeGarcon/releases/latest)**
 
 - Application Android autonome (arm64-v8a), Android 7.0 ou version ultérieure.
-- BD et interface en français, mise en page adaptée aux téléphones et tablettes.
+- BD et interface en français et en anglais, mise en page adaptée aux téléphones et tablettes.
 - Connexion Internet nécessaire. Sans compte, publicité, collecte de statistiques ni achat intégré.
 
 ## Fonctionnalités
+
+- Choix entre [Assignée garçon (FR)](https://assigneegarcon.tumblr.com/) et [Assigned Male (EN)](https://assignedmale.tumblr.com/).
 
 - Gros bouton **Au hasard** en bas, sans répétition immédiate.
 - Flèches pour naviguer dans les publications originales.

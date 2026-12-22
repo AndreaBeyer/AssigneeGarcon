@@ -11,10 +11,12 @@ Unofficial, free React Native / Expo reader for [Assignée garçon](https://assi
 **[Download the Android APK (ARM64)](https://github.com/AndreaBeyer/AssigneeGarcon/releases/latest)**
 
 - Standalone Android app (arm64-v8a), Android 7.0 or later.
-- French-language comics and interface; adaptive phone and tablet layout.
+- French and English comics and interface; adaptive phone and tablet layout.
 - An internet connection is required. No account, advertisements, analytics, or in-app purchases.
 
 ## Features
+
+- Switch between [Assignée garçon (FR)](https://assigneegarcon.tumblr.com/) and [Assigned Male (EN)](https://assignedmale.tumblr.com/).
 
 - A large random button at the bottom, avoiding immediate repetition.
 - Previous and next controls to browse the original archive pages.

@@ -3,20 +3,26 @@ import {ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, Vie
 import {Image} from 'expo-image';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
-import {randomComic,type Comic} from './src/tumblr';
+import {readers,type Comic,type Language} from './src/tumblr';
 
 const palette={
   dark:{bg:'#15121C',card:'#211C2C',border:'#42354E',text:'#FFF2FA',muted:'#C2AFC4',primary:'#F5B6D7',ink:'#331C31',error:'#FFB1AC',soft:'#34293E'},
   light:{bg:'#FAF4F8',card:'#FFFFFF',border:'#EADBE5',text:'#2E2030',muted:'#79667A',primary:'#8B3978',ink:'#FFFFFF',error:'#AA2938',soft:'#F3E2EC'},
 };
+const words={
+  fr:{title:'Assignée garçon',subtitle:'LECTEUR NON OFFICIEL',intro:'Redécouvre une planche de la BD, au fil du hasard.',page:'PLANCHE',older:'Planche plus ancienne',newer:'Planche plus récente',comic:'Planche',source:'Voir sur Tumblr ↗',loading:'On cherche une planche…',error:'Impossible de charger une planche.',retry:'Réessayer',random:'Au hasard',imageError:'Image indisponible. Voir la publication originale.'},
+  en:{title:'Assigned Male',subtitle:'UNOFFICIAL READER',intro:'Rediscover a comic with a little randomness.',page:'COMIC',older:'Older comic',newer:'Newer comic',comic:'Comic',source:'View on Tumblr ↗',loading:'Finding a comic…',error:'Could not load a comic.',retry:'Try again',random:'Random comic',imageError:'Image unavailable. View the original post.'},
+};
 function Reader(){
   const dark=useColorScheme()==='dark',c=dark?palette.dark:palette.light;
   const {width}=useWindowDimensions(),layoutWidth=Math.min(width-32,760);
+  const [language,setLanguage]=useState<Language>('fr');
+  const copy=words[language];
   const [comic,setComic]=useState<Comic|null>(null);
   const [busy,setBusy]=useState(true),[error,setError]=useState(false);
   const [ratios,setRatios]=useState<Record<string,number>>({});
   const [failed,setFailed]=useState<string[]>([]);
-  const recent=useRef<string[]>([]);
+  const recent=useRef<Record<Language,string[]>>({fr:[],en:[]});
   const req=useRef<AbortController|null>(null);
   const scroll=useRef<React.ComponentRef<typeof ScrollView>>(null);
   async function load(page?:number){
@@ -24,62 +30,66 @@ function Reader(){
     const controller=new AbortController();req.current=controller;
     setBusy(true);setError(false);setFailed([]);
     try{
-      const next=await randomComic(recent.current,page,controller.signal);
+      const next=await readers[language](recent.current[language],page,controller.signal);
       if(controller.signal.aborted)return;
-      recent.current=[next.id,...recent.current].slice(0,16);
+      recent.current[language]=[next.id,...recent.current[language]].slice(0,16);
       setComic(next);setRatios({});scroll.current?.scrollTo({y:0,animated:false});
     }catch{if(!controller.signal.aborted)setError(true);}
     finally{if(!controller.signal.aborted)setBusy(false);}
   }
-  useEffect(()=>{void load();return()=>req.current?.abort();},[]);
+  useEffect(()=>{setComic(null);void load();return()=>req.current?.abort();},[language]);
   const openOriginal=()=>{if(comic)void Linking.openURL(comic.link).catch(()=>setError(true));};
   return <SafeAreaView style={[styles.root,{backgroundColor:c.bg}]}>
     <StatusBar style={dark?'light':'dark'}/>
     <View style={[styles.header,{borderBottomColor:c.border}]}>
       <View style={[styles.mark,{backgroundColor:c.primary}]}><Text style={{color:c.ink,fontSize:23,fontWeight:'900'}}>▤</Text></View>
       <View style={{flex:1}}>
-        <Text style={[styles.title,{color:c.text}]}>Assignée garçon</Text>
-        <Text style={[styles.eyebrow,{color:c.muted}]}>LECTEUR NON OFFICIEL · SOPHIE LABELLE</Text>
+        <Text style={[styles.title,{color:c.text}]}>{copy.title}</Text>
+        <Text style={[styles.eyebrow,{color:c.muted}]}>{copy.subtitle} · SOPHIE LABELLE</Text>
+      </View>
+      <View accessibilityRole="radiogroup" style={[styles.langGroup,{backgroundColor:c.soft}]}>
+        {(['fr','en'] as const).map(lang=><Pressable key={lang} accessibilityRole="radio" accessibilityState={{checked:language===lang}} onPress={()=>setLanguage(lang)} style={[styles.lang,{backgroundColor:lang===language?c.primary:'transparent'}]}><Text style={{color:lang===language?c.ink:c.text,fontWeight:'700',fontSize:13}}>{lang.toUpperCase()}</Text></Pressable>)}
       </View>
     </View>
     <ScrollView ref={scroll} style={{flex:1}} contentContainerStyle={styles.scroll}>
       <View style={{width:layoutWidth,alignSelf:'center',gap:12}}>
-        <Text style={[styles.intro,{color:c.muted}]}>Redécouvre une planche de la BD, au fil du hasard.</Text>
+        <Text style={[styles.intro,{color:c.muted}]}>{copy.intro}</Text>
         {comic&&<View style={[styles.card,{backgroundColor:c.card,borderColor:c.border}]}>
           <View style={styles.cardHead}>
-            <View><Text style={[styles.date,{color:c.muted}]}>PLANCHE</Text><Text style={[styles.comicTitle,{color:c.text}]}>#{comic.page} <Text style={{fontSize:14,color:c.muted,fontWeight:'500'}}>/ {comic.lastPage}</Text></Text></View>
+            <View><Text style={[styles.date,{color:c.muted}]}>{copy.page}</Text><Text style={[styles.comicTitle,{color:c.text}]}>#{comic.page} <Text style={{fontSize:14,color:c.muted,fontWeight:'500'}}>/ {comic.lastPage}</Text></Text></View>
             <View style={{flexDirection:'row',gap:8}}>
-              <Pressable disabled={busy||comic.page===comic.lastPage} accessibilityRole="button" accessibilityLabel="Planche plus ancienne" onPress={()=>void load(comic.page+1)} style={[styles.small,{backgroundColor:c.soft,opacity:busy||(comic.page===comic.lastPage) ? .4 : 1}]}><Text style={{color:c.text,fontSize:20}}>‹</Text></Pressable>
-              <Pressable disabled={busy||comic.page===1} accessibilityRole="button" accessibilityLabel="Planche plus récente" onPress={()=>void load(comic.page-1)} style={[styles.small,{backgroundColor:c.soft,opacity:busy||(comic.page===1) ? .4 : 1}]}><Text style={{color:c.text,fontSize:20}}>›</Text></Pressable>
+              <Pressable disabled={busy||comic.page===comic.lastPage} accessibilityRole="button" accessibilityLabel={copy.older} onPress={()=>void load(comic.page+1)} style={[styles.small,{backgroundColor:c.soft,opacity:busy||(comic.page===comic.lastPage) ? .4 : 1}]}><Text style={{color:c.text,fontSize:20}}>‹</Text></Pressable>
+              <Pressable disabled={busy||comic.page===1} accessibilityRole="button" accessibilityLabel={copy.newer} onPress={()=>void load(comic.page-1)} style={[styles.small,{backgroundColor:c.soft,opacity:busy||(comic.page===1) ? .4 : 1}]}><Text style={{color:c.text,fontSize:20}}>›</Text></Pressable>
             </View>
           </View>
           {comic.images.map(pic=><View key={pic.uri} style={{backgroundColor:'#fff',marginHorizontal:8,borderRadius:8,overflow:'hidden'}}>
-            {failed.includes(pic.uri)?<Pressable onPress={openOriginal} style={{padding:24}} accessibilityRole="link"><Text style={{color:'#444',textAlign:'center'}}>Image indisponible. Voir la publication originale.</Text></Pressable>:
+            {failed.includes(pic.uri)?<Pressable onPress={openOriginal} style={{padding:24}} accessibilityRole="link"><Text style={{color:'#444',textAlign:'center'}}>{copy.imageError}</Text></Pressable>:
             <Image source={{uri:pic.uri}} recyclingKey={pic.uri} cachePolicy="memory" contentFit="contain"
-              accessibilityLabel={'Planche '+comic.page}
+              accessibilityLabel={copy.comic+' '+comic.page}
               style={{width:'100%',aspectRatio:ratios[pic.uri]??0.85}}
               onLoad={({source})=>{if(source.width>0&&source.height>0)setRatios(prev=>({...prev,[pic.uri]:source.width/source.height}));}}
               onError={()=>setFailed(prev=>[...prev,pic.uri])}/>}
           </View>)}
           <View style={styles.creditArea}>
-            <Text style={{color:c.muted,fontSize:12}}>© Sophie Labelle · Assignée garçon</Text>
-            <Pressable accessibilityRole="link" onPress={openOriginal}><Text style={{color:c.primary,fontWeight:'700',fontSize:14,paddingVertical:8}}>Voir sur Tumblr ↗</Text></Pressable>
+            <Text style={{color:c.muted,fontSize:12}}>© Sophie Labelle · {copy.title}</Text>
+            <Pressable accessibilityRole="link" onPress={openOriginal}><Text style={{color:c.primary,fontWeight:'700',fontSize:14,paddingVertical:8}}>{copy.source}</Text></Pressable>
           </View>
         </View>}
-        {busy&&!comic&&<View style={[styles.placeholder,{backgroundColor:c.card,borderColor:c.border}]}><ActivityIndicator size="large" color={c.primary}/><Text style={{color:c.muted}}>On cherche une planche…</Text></View>}
-        {error&&<View accessibilityRole="alert" style={[styles.notice,{backgroundColor:c.card,borderColor:c.border}]}><Text style={{color:c.error,fontWeight:'600'}}>Impossible de charger une planche.</Text><Pressable onPress={()=>void load()} accessibilityRole="button"><Text style={{color:c.primary,padding:12,fontWeight:'700'}}>Réessayer</Text></Pressable></View>}
+        {busy&&!comic&&<View style={[styles.placeholder,{backgroundColor:c.card,borderColor:c.border}]}><ActivityIndicator size="large" color={c.primary}/><Text style={{color:c.muted}}>{copy.loading}</Text></View>}
+        {error&&<View accessibilityRole="alert" style={[styles.notice,{backgroundColor:c.card,borderColor:c.border}]}><Text style={{color:c.error,fontWeight:'600'}}>{copy.error}</Text><Pressable onPress={()=>void load()} accessibilityRole="button"><Text style={{color:c.primary,padding:12,fontWeight:'700'}}>{copy.retry}</Text></Pressable></View>}
       </View>
     </ScrollView>
     <View style={[styles.footer,{backgroundColor:c.bg,borderTopColor:c.border}]}>
       <Pressable disabled={busy} accessibilityRole="button" accessibilityState={{disabled:busy}} onPress={()=>void load()} style={({pressed})=>[styles.randomButton,{width:layoutWidth,backgroundColor:c.primary,opacity:busy ? .65 : pressed ? .82 : 1}]}>
         {busy?<ActivityIndicator color={c.ink}/>:<Text style={{color:c.ink,fontSize:27,fontWeight:'700'}}>⤨</Text>}
-        <Text style={[styles.buttonText,{color:c.ink}]}>{busy?'On cherche une planche…':'Au hasard'}</Text>
+        <Text style={[styles.buttonText,{color:c.ink}]}>{busy?copy.loading:copy.random}</Text>
       </Pressable>
     </View>
   </SafeAreaView>;
 }
 export default function App(){return <SafeAreaProvider><Reader/></SafeAreaProvider>}
 const styles=StyleSheet.create({
+ langGroup:{flexDirection:'row',borderRadius:22,padding:3},lang:{minWidth:40,paddingHorizontal:9,paddingVertical:9,borderRadius:18,alignItems:'center'},
  root:{flex:1},header:{minHeight:78,paddingHorizontal:18,paddingVertical:12,flexDirection:'row',alignItems:'center',gap:12,borderBottomWidth:StyleSheet.hairlineWidth},
  mark:{width:46,height:46,borderRadius:16,alignItems:'center',justifyContent:'center'},title:{fontSize:23,fontWeight:'800',letterSpacing:-.8},
  eyebrow:{fontSize:9,fontWeight:'700',letterSpacing:1,marginTop:3},scroll:{padding:16},intro:{fontSize:13,lineHeight:20,paddingHorizontal:2},

@@ -24,3 +24,8 @@ test('finds updated page bounds and avoids immediate repetition',async()=>{
  assert.equal((await reader(['1'])).id,'3');
  assert.equal((await reader([],5)).id,'5');
 });
+
+test('English posts link only to their own original Tumblr',()=>{
+ const result=parsePage(markup(60,70,'796119750190284801'),60,'en');
+ assert.equal(result.comic?.link,'https://assignedmale.tumblr.com/post/796119750190284801');
+});
