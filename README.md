@@ -19,6 +19,7 @@ Unofficial, free React Native / Expo reader for [Assignée garçon](https://assi
 - Switch between [Assignée garçon (FR)](https://assigneegarcon.tumblr.com/) and [Assigned Male (EN)](https://assignedmale.tumblr.com/).
 
 - A large random button at the bottom, avoiding immediate repetition.
+- Share a link to the current comic through the native Android share menu.
 - Previous and next controls to browse the original archive pages.
 - A responsive layout and light/dark system appearance.
 - High-resolution original images loaded directly from Tumblr, with the original post link and attribution.

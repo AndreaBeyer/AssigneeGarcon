@@ -1,18 +1,28 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme, useWindowDimensions} from 'react-native';
+import {ActivityIndicator, Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View, useColorScheme, useWindowDimensions} from 'react-native';
 import {Image} from 'expo-image';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
 import {readers,type Comic,type Language} from './src/tumblr';
+import {shareComicLink} from './src/share.ts';
 
 const palette={
   dark:{bg:'#15121C',card:'#211C2C',border:'#42354E',text:'#FFF2FA',muted:'#C2AFC4',primary:'#F5B6D7',ink:'#331C31',error:'#FFB1AC',soft:'#34293E'},
   light:{bg:'#FAF4F8',card:'#FFFFFF',border:'#EADBE5',text:'#2E2030',muted:'#79667A',primary:'#8B3978',ink:'#FFFFFF',error:'#AA2938',soft:'#F3E2EC'},
 };
 const words={
-  fr:{title:'Assignée garçon',subtitle:'LECTEUR NON OFFICIEL',intro:'Redécouvre une planche de la BD, au fil du hasard.',page:'PLANCHE',older:'Planche plus ancienne',newer:'Planche plus récente',comic:'Planche',source:'Voir sur Tumblr ↗',loading:'On cherche une planche…',error:'Impossible de charger une planche.',retry:'Réessayer',random:'Au hasard',imageError:'Image indisponible. Voir la publication originale.'},
-  en:{title:'Assigned Male',subtitle:'UNOFFICIAL READER',intro:'Rediscover a comic with a little randomness.',page:'COMIC',older:'Older comic',newer:'Newer comic',comic:'Comic',source:'View on Tumblr ↗',loading:'Finding a comic…',error:'Could not load a comic.',retry:'Try again',random:'Random comic',imageError:'Image unavailable. View the original post.'},
+  fr:{title:'Assignée garçon',subtitle:'LECTEUR NON OFFICIEL',intro:'Redécouvre une planche de la BD, au fil du hasard.',page:'PLANCHE',older:'Planche plus ancienne',newer:'Planche plus récente',comic:'Planche',source:'Voir sur Tumblr ↗',loading:'On cherche une planche…',error:'Impossible de charger une planche.',retry:'Réessayer',random:'Au hasard',share:'Partager le lien',shareError:'Impossible d’ouvrir le menu de partage.',imageError:'Image indisponible. Voir la publication originale.'},
+  en:{title:'Assigned Male',subtitle:'UNOFFICIAL READER',intro:'Rediscover a comic with a little randomness.',page:'COMIC',older:'Older comic',newer:'Newer comic',comic:'Comic',source:'View on Tumblr ↗',loading:'Finding a comic…',error:'Could not load a comic.',retry:'Try again',random:'Random comic',share:'Share link',shareError:'Could not open the share menu.',imageError:'Image unavailable. View the original post.'},
 };
+function ShareIcon({color}:{color:string}){
+  return <View style={styles.shareIcon} accessible={false} pointerEvents="none">
+    <View style={[styles.shareLine,{backgroundColor:color,top:7,transform:[{rotate:'-26.565deg'}]}]}/>
+    <View style={[styles.shareLine,{backgroundColor:color,top:15,transform:[{rotate:'26.565deg'}]}]}/>
+    <View style={[styles.shareDot,{backgroundColor:color,left:1,top:9}]}/>
+    <View style={[styles.shareDot,{backgroundColor:color,left:17,top:1}]}/>
+    <View style={[styles.shareDot,{backgroundColor:color,left:17,top:17}]}/>
+  </View>;
+}
 function Reader(){
   const dark=useColorScheme()==='dark',c=dark?palette.dark:palette.light;
   const {width}=useWindowDimensions(),layoutWidth=Math.min(width-32,760);
@@ -39,6 +49,7 @@ function Reader(){
   }
   useEffect(()=>{setComic(null);void load();return()=>req.current?.abort();},[language]);
   const openOriginal=()=>{if(comic)void Linking.openURL(comic.link).catch(()=>setError(true));};
+  const shareComic=()=>{void shareComicLink(comic,content=>Share.share(content)).catch(()=>Alert.alert(copy.shareError));};
   return <SafeAreaView style={[styles.root,{backgroundColor:c.bg}]}>
     <StatusBar style={dark?'light':'dark'}/>
     <View style={[styles.header,{borderBottomColor:c.border}]}>
@@ -80,10 +91,15 @@ function Reader(){
       </View>
     </ScrollView>
     <View style={[styles.footer,{backgroundColor:c.bg,borderTopColor:c.border}]}>
-      <Pressable disabled={busy} accessibilityRole="button" accessibilityState={{disabled:busy}} onPress={()=>void load()} style={({pressed})=>[styles.randomButton,{width:layoutWidth,backgroundColor:c.primary,opacity:busy ? .65 : pressed ? .82 : 1}]}>
-        {busy?<ActivityIndicator color={c.ink}/>:<Text style={{color:c.ink,fontSize:27,fontWeight:'700'}}>⤨</Text>}
-        <Text style={[styles.buttonText,{color:c.ink}]}>{busy?copy.loading:copy.random}</Text>
-      </Pressable>
+      <View style={[styles.footerActions,{width:layoutWidth}]}>
+        <Pressable disabled={busy} accessibilityRole="button" accessibilityState={{disabled:busy}} onPress={()=>void load()} style={({pressed})=>[styles.randomButton,{backgroundColor:c.primary,opacity:busy ? .65 : pressed ? .82 : 1}]}>
+          {busy?<ActivityIndicator color={c.ink}/>:<Text style={{color:c.ink,fontSize:27,fontWeight:'700'}}>⤨</Text>}
+          <Text style={[styles.buttonText,{color:c.ink}]}>{busy?copy.loading:copy.random}</Text>
+        </Pressable>
+        <Pressable disabled={!comic} accessibilityRole="button" accessibilityLabel={copy.share} accessibilityState={{disabled:!comic}} onPress={shareComic} style={({pressed})=>[styles.shareButton,{backgroundColor:c.soft,opacity:!comic ? .4 : pressed ? .82 : 1}]}>
+          <ShareIcon color={c.primary}/>
+        </Pressable>
+      </View>
     </View>
   </SafeAreaView>;
 }
@@ -97,5 +113,7 @@ const styles=StyleSheet.create({
  date:{fontSize:11,fontWeight:'700',letterSpacing:.6},comicTitle:{fontSize:23,fontWeight:'800',letterSpacing:-.5},
  small:{width:44,height:44,borderRadius:14,alignItems:'center',justifyContent:'center'},creditArea:{padding:15,paddingTop:7,alignItems:'center',gap:2},
  placeholder:{minHeight:340,borderRadius:22,borderWidth:1,justifyContent:'center',alignItems:'center',gap:16},notice:{borderRadius:16,padding:16,borderWidth:1,alignItems:'center'},
- footer:{padding:16,paddingTop:12,borderTopWidth:StyleSheet.hairlineWidth,alignItems:'center'},randomButton:{minHeight:59,borderRadius:20,justifyContent:'center',alignItems:'center',flexDirection:'row',gap:10,paddingHorizontal:16},buttonText:{fontSize:17,fontWeight:'800'},
+ footer:{padding:16,paddingTop:12,borderTopWidth:StyleSheet.hairlineWidth,alignItems:'center'},footerActions:{flexDirection:'row',gap:10,alignItems:'center'},randomButton:{flex:1,minHeight:59,borderRadius:20,justifyContent:'center',alignItems:'center',flexDirection:'row',gap:10,paddingHorizontal:16},buttonText:{fontSize:17,fontWeight:'800',flexShrink:1,textAlign:'center'},
+ shareButton:{width:59,height:59,borderRadius:20,alignItems:'center',justifyContent:'center'},
+ shareIcon:{width:24,height:24},shareLine:{position:'absolute',left:3,width:18,height:2,borderRadius:1},shareDot:{position:'absolute',width:6,height:6,borderRadius:3},
 });

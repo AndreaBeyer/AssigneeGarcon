@@ -2,7 +2,7 @@
   "expo": {
     "name": "Assignée garçon",
     "slug": "assignee-garcon-reader",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "userInterfaceStyle": "automatic",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -17,7 +17,7 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "versionCode": 2
+      "versionCode": 3
     },
     "ios": {
       "bundleIdentifier": "fr.andreabeyer.assigneegarconreader"

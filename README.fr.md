@@ -19,6 +19,7 @@ Lecteur gratuit et non officiel en React Native / Expo pour [Assignée garçon](
 - Choix entre [Assignée garçon (FR)](https://assigneegarcon.tumblr.com/) et [Assigned Male (EN)](https://assignedmale.tumblr.com/).
 
 - Gros bouton **Au hasard** en bas, sans répétition immédiate.
+- Icône pour partager le lien de la planche affichée via le menu de partage Android.
 - Flèches pour naviguer dans les publications originales.
 - Mise en page adaptable et thème clair/sombre du système.
 - Images originales en haute résolution chargées directement depuis Tumblr, avec attribution et lien vers la publication.
