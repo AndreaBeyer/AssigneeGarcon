@@ -14,6 +14,24 @@ const words={
   fr:{title:'Assignée garçon',subtitle:'LECTEUR NON OFFICIEL',intro:'Redécouvre une planche de la BD, au fil du hasard.',page:'PLANCHE',older:'Planche plus ancienne',newer:'Planche plus récente',comic:'Planche',source:'Voir sur Tumblr ↗',loading:'On cherche une planche…',error:'Impossible de charger une planche.',retry:'Réessayer',random:'Au hasard',share:'Partager le lien',shareError:'Impossible d’ouvrir le menu de partage.',imageError:'Image indisponible. Voir la publication originale.'},
   en:{title:'Assigned Male',subtitle:'UNOFFICIAL READER',intro:'Rediscover a comic with a little randomness.',page:'COMIC',older:'Older comic',newer:'Newer comic',comic:'Comic',source:'View on Tumblr ↗',loading:'Finding a comic…',error:'Could not load a comic.',retry:'Try again',random:'Random comic',share:'Share link',shareError:'Could not open the share menu.',imageError:'Image unavailable. View the original post.'},
 };
+function ShuffleIcon({color}:{color:string}) {
+  const segments = [
+    [2, 4, 5, 4], [5, 4, 15, 16], [15, 16, 18, 16],
+    [2, 16, 5, 16], [5, 16, 15, 4], [15, 4, 18, 4],
+    [15, 1, 18, 4], [18, 4, 15, 7],
+    [15, 13, 18, 16], [18, 16, 15, 19],
+  ];
+  return <View style={{width:22,height:20,flexShrink:0}} pointerEvents="none" accessible={false}>
+    {segments.map(([x1,y1,x2,y2],i)=>{
+      const length = Math.hypot(x2-x1,y2-y1);
+      const angle = Math.atan2(y2-y1,x2-x1);
+      return <View key={i} style={{position:'absolute',backgroundColor:color,borderRadius:1,
+        width:length+1,height:2,left:1+(x1+x2-length-1)/2,top:(y1+y2)/2-1,
+        transform:[{rotate:`${angle}rad`}]}}/>;
+    })}
+  </View>;
+}
+
 function ShareIcon({color}:{color:string}){
   return <View style={styles.shareIcon} accessible={false} pointerEvents="none">
     <View style={[styles.shareLine,{backgroundColor:color,top:7,transform:[{rotate:'-26.565deg'}]}]}/>
@@ -93,7 +111,7 @@ function Reader(){
     <View style={[styles.footer,{backgroundColor:c.bg,borderTopColor:c.border}]}>
       <View style={[styles.footerActions,{width:layoutWidth}]}>
         <Pressable disabled={busy} accessibilityRole="button" accessibilityState={{disabled:busy}} onPress={()=>void load()} style={({pressed})=>[styles.randomButton,{backgroundColor:c.primary,opacity:busy ? .65 : pressed ? .82 : 1}]}>
-          {busy?<ActivityIndicator color={c.ink}/>:<Text style={{color:c.ink,fontSize:27,fontWeight:'700'}}>⤨</Text>}
+          {busy?<ActivityIndicator color={c.ink}/>:<ShuffleIcon color={c.ink}/>}
           <Text style={[styles.buttonText,{color:c.ink}]}>{busy?copy.loading:copy.random}</Text>
         </Pressable>
         <Pressable disabled={!comic} accessibilityRole="button" accessibilityLabel={copy.share} accessibilityState={{disabled:!comic}} onPress={shareComic} style={({pressed})=>[styles.shareButton,{backgroundColor:c.soft,opacity:!comic ? .4 : pressed ? .82 : 1}]}>
@@ -113,7 +131,7 @@ const styles=StyleSheet.create({
  date:{fontSize:11,fontWeight:'700',letterSpacing:.6},comicTitle:{fontSize:23,fontWeight:'800',letterSpacing:-.5},
  small:{width:44,height:44,borderRadius:14,alignItems:'center',justifyContent:'center'},creditArea:{padding:15,paddingTop:7,alignItems:'center',gap:2},
  placeholder:{minHeight:340,borderRadius:22,borderWidth:1,justifyContent:'center',alignItems:'center',gap:16},notice:{borderRadius:16,padding:16,borderWidth:1,alignItems:'center'},
- footer:{padding:16,paddingTop:12,borderTopWidth:StyleSheet.hairlineWidth,alignItems:'center'},footerActions:{flexDirection:'row',gap:10,alignItems:'center'},randomButton:{flex:1,minHeight:59,borderRadius:20,justifyContent:'center',alignItems:'center',flexDirection:'row',gap:10,paddingHorizontal:16},buttonText:{fontSize:17,fontWeight:'800',flexShrink:1,textAlign:'center'},
+ footer:{padding:16,paddingTop:12,borderTopWidth:StyleSheet.hairlineWidth,alignItems:'center'},footerActions:{flexDirection:'row',gap:10,alignItems:'center'},randomButton:{flex:1,minHeight:59,borderRadius:20,justifyContent:'center',alignItems:'center',flexDirection:'row',gap:10,paddingHorizontal:16},buttonText:{fontSize:17,fontWeight:'800',includeFontPadding:false,flexShrink:1,textAlign:'center'},
  shareButton:{width:59,height:59,borderRadius:20,alignItems:'center',justifyContent:'center'},
  shareIcon:{width:24,height:24},shareLine:{position:'absolute',left:3,width:18,height:2,borderRadius:1},shareDot:{position:'absolute',width:6,height:6,borderRadius:3},
 });
